@@ -1,0 +1,1 @@
+{"name":"kharis-temple","version":"0.4.0","private":true,"scripts":{"compress":"node scripts/compress-images.mjs","predev":"npm run compress","prebuild":"npm run compress","dev":"next dev","build":"next build","start":"next start"},"dependencies":{"@supabase/supabase-js":"^2.120.0","next":"^16.5.1","react":"18.3.1","react-dom":"18.3.1"},"devDependencies":{"sharp":"^0.35.6"}}
