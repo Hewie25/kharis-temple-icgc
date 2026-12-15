@@ -1,8 +1,35 @@
-'use client';
 import { useEffect, useState } from "react";
-import LazyImg from "../components/LazyImg";
 
-function Gallery({ photos }) {
+const galleryImages = import.meta.glob("../assets/*.{jpg,jpeg}", {
+  eager: true,
+  import: "default",
+});
+
+const captionsByFile = {
+  "(4).jpg": "A voice raised in praise",
+  "(5).jpg": "Together in one moment",
+  "(6).jpg": "Voices joined in worship",
+  "(7).jpg": "Joy that moves",
+  "(8).jpg": "A heart lifted in worship",
+  "(9).jpg": "The music behind the moment",
+};
+
+const photos = Object.entries(galleryImages)
+  .filter(([path]) => path.includes("Celebrating") && path.endsWith(".jpg"))
+  .sort(([first], [second]) => first.localeCompare(second))
+  .map(([path, src]) => {
+    const title =
+      Object.entries(captionsByFile).find(([suffix]) =>
+        path.endsWith(suffix),
+      )?.[1] ?? "A quiet moment of devotion";
+    return {
+      src,
+      title,
+      alt: `Kharis Temple celebrating eight years: ${title}`,
+    };
+  });
+
+function Gallery() {
   const [activePhoto, setActivePhoto] = useState(null);
 
   useEffect(() => {
@@ -14,7 +41,9 @@ function Gallery({ photos }) {
         setActivePhoto((current) => (current + 1) % photos.length);
       }
       if (event.key === "ArrowLeft") {
-        setActivePhoto((current) => (current - 1 + photos.length) % photos.length);
+        setActivePhoto(
+          (current) => (current - 1 + photos.length) % photos.length,
+        );
       }
     }
 
@@ -35,14 +64,14 @@ function Gallery({ photos }) {
     setActivePhoto((current) => (current + 1) % photos.length);
   }
 
-  if (!photos.length) return <p className="center-msg">Photos coming soon.</p>;
-
   return (
     <main className="gallery-page">
       <section className="gallery-intro">
         <div className="gallery-intro-copy">
           <p className="gallery-kicker section">Our story in moments</p>
-          <h1>Eight years of <em>grace.</em></h1>
+          <h1>
+            Eight years of <em>grace.</em>
+          </h1>
           <p className="gallery-description">
             A celebration of the people, praise, and small sacred moments that
             make our church a family. One that everyone is welcome to.
@@ -58,20 +87,31 @@ function Gallery({ photos }) {
           aria-label={`View photo: ${photos[0].title}`}
         >
           <img src={photos[0].src} alt={photos[0].alt} />
-          <span className="gallery-feature-note">A celebration of us <span>↗</span></span>
+          <span className="gallery-feature-note">
+            A celebration of us <span>↗</span>
+          </span>
         </button>
         <span className="gallery-index" aria-hidden="true">
           01 / {String(photos.length).padStart(2, "0")}
         </span>
       </section>
 
-      <section className="gallery-collection" id="moments" aria-labelledby="gallery-heading">
+      <section
+        className="gallery-collection"
+        id="moments"
+        aria-labelledby="gallery-heading"
+      >
         <div className="gallery-section-heading">
           <div>
             <p className="gallery-kicker">The people make the place</p>
-            <h2 id="gallery-heading">Little pieces of <em>forever.</em></h2>
+            <h2 id="gallery-heading">
+              Little pieces of <em>forever.</em>
+            </h2>
           </div>
-          <p>Every face, every song, every shared moment is a memory worth keeping.</p>
+          <p>
+            Every face, every song, every shared moment is a memory worth
+            keeping.
+          </p>
         </div>
 
         <div className="gallery-grid">
@@ -85,7 +125,7 @@ function Gallery({ photos }) {
                 onClick={() => setActivePhoto(photoIndex)}
                 aria-label={`View photo: ${photo.title}`}
               >
-                <LazyImg src={photo.src} alt={photo.alt} />
+                <img src={photo.src} alt={photo.alt} loading="lazy" />
                 <span className="gallery-tile-caption">
                   <span>{photo.title}</span>
                   <span aria-hidden="true">↗</span>
@@ -126,7 +166,10 @@ function Gallery({ photos }) {
             <img src={photos[activePhoto].src} alt={photos[activePhoto].alt} />
             <figcaption>
               <span>{photos[activePhoto].title}</span>
-              <span>{String(activePhoto + 1).padStart(2, "0")} / {String(photos.length).padStart(2, "0")}</span>
+              <span>
+                {String(activePhoto + 1).padStart(2, "0")} /{" "}
+                {String(photos.length).padStart(2, "0")}
+              </span>
             </figcaption>
           </figure>
           <button
