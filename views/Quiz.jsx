@@ -1,6 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../components/AuthContext";
