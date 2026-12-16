@@ -283,20 +283,23 @@ function QuizEditor() {
       return setMsg(
         "Add a title. Each question needs 2 or more options, with * before the correct one.",
       );
-    const { data: quiz, error } = await supabase
-      .from("quizzes")
-      .insert({ title })
-      .select()
-      .single();
-    if (error) return setMsg(error.message);
-    const { error: e2 } = await supabase
-      .from("quiz_questions")
-      .insert(qs.map((q) => ({ ...q, quiz_id: quiz.id })));
-    setMsg(e2 ? e2.message : "Published. This is now the quiz people see.");
-    if (!e2) {
+    try {
+      const { error } = await supabase.rpc("publish_quiz", {
+        p_title: title.trim(),
+        p_questions: qs,
+      });
+      if (error) {
+        setMsg(error.message);
+        return;
+      }
+      setMsg("Published. This is now the quiz people see.");
       setTitle("");
       setText("");
       reload();
+    } catch (error) {
+      setMsg(
+        error instanceof Error ? error.message : "Could not publish the quiz.",
+      );
     }
   }
   return (
@@ -338,8 +341,24 @@ function QuizEditor() {
             <button
               onClick={async () => {
                 if (window.confirm("Delete this quiz and its scores?")) {
-                  await supabase.from("quizzes").delete().eq("id", r.id);
-                  reload();
+                  try {
+                    const { error } = await supabase
+                      .from("quizzes")
+                      .delete()
+                      .eq("id", r.id);
+                    if (error) {
+                      setMsg(error.message);
+                      return;
+                    }
+                    setMsg("Quiz deleted.");
+                    reload();
+                  } catch (error) {
+                    setMsg(
+                      error instanceof Error
+                        ? error.message
+                        : "Could not delete the quiz.",
+                    );
+                  }
                 }
               }}
             >

@@ -4,7 +4,12 @@ import { NextResponse } from "next/server";
 export async function GET(req) {
   const ref = new URL(req.url).searchParams.get("reference") || "";
   const key = process.env.PAYSTACK_SECRET_KEY;
-  if (!key || !/^[\w.=-]{4,100}$/.test(ref))
+  if (!key)
+    return NextResponse.json(
+      { ok: false },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  if (!/^[\w.=-]{4,100}$/.test(ref))
     return NextResponse.json({ ok: false }, { status: 400 });
   try {
     const res = await fetch(
@@ -12,8 +17,18 @@ export async function GET(req) {
       { headers: { Authorization: `Bearer ${key}` }, cache: "no-store" },
     );
     const d = await res.json();
-    const ok = !!d.status && d.data?.status === "success";
-    return NextResponse.json({ ok, amount: ok ? d.data.amount / 100 : null });
+    const ok =
+      res.ok &&
+      !!d.status &&
+      d.data?.status === "success" &&
+      d.data?.currency === "GHS" &&
+      d.data?.reference === ref &&
+      Number.isFinite(d.data?.amount) &&
+      d.data.amount > 0;
+    return NextResponse.json(
+      { ok, amount: ok ? d.data.amount / 100 : null },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch {
     return NextResponse.json({ ok: false }, { status: 502 });
   }

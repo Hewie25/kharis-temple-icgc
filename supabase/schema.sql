@@ -181,6 +181,12 @@ create policy "staff delete" on public.messages
   for delete to authenticated
   using ((select public.is_staff()));
 
+revoke all on public.profiles, public.sermons, public.events, public.testimonies,
+  public.quizzes, public.quiz_questions, public.quiz_scores, public.messages
+  from public, anon, authenticated;
+revoke all on public.quiz_public, public.quiz_leaderboard
+  from public, anon, authenticated;
+
 grant usage on schema public to anon, authenticated;
 grant select on public.sermons, public.events, public.quizzes to anon, authenticated;
 grant insert, update, delete on public.sermons, public.events, public.quizzes to authenticated;
@@ -207,6 +213,7 @@ grant select on public.quiz_public to anon, authenticated;
 
 -- Deliberately expose only leaderboard fields; user IDs remain private.
 create or replace view public.quiz_leaderboard
+with (security_invoker = false)
 as
   select id, quiz_id, name, score, total, created_at
   from public.quiz_scores;
@@ -255,6 +262,84 @@ end;
 $$;
 revoke all on function public.submit_quiz(bigint, int[]) from public, anon;
 grant execute on function public.submit_quiz(bigint, int[]) to authenticated;
+
+create or replace function public.publish_quiz(p_title text, p_questions jsonb)
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  quiz_id bigint;
+  item jsonb;
+  option_value jsonb;
+  question_count int;
+  option_count int;
+  answer_index int;
+begin
+  if (select auth.uid()) is null or not (select public.is_staff()) then
+    raise exception 'Staff access required';
+  end if;
+
+  if p_title is null or char_length(trim(p_title)) not between 1 and 120 then
+    raise exception 'Quiz title must be between 1 and 120 characters';
+  end if;
+  if jsonb_typeof(p_questions) is distinct from 'array' then
+    raise exception 'Quiz questions must be an array';
+  end if;
+
+  question_count := jsonb_array_length(p_questions);
+  if question_count < 1 or question_count > 100 then
+    raise exception 'A quiz must contain between 1 and 100 questions';
+  end if;
+
+  for item in select value from jsonb_array_elements(p_questions)
+  loop
+    if jsonb_typeof(item) is distinct from 'object'
+      or jsonb_typeof(item -> 'question') is distinct from 'string'
+      or char_length(trim(item ->> 'question')) not between 1 and 500
+      or jsonb_typeof(item -> 'options') is distinct from 'array'
+      or jsonb_typeof(item -> 'answer') is distinct from 'number'
+      or (item ->> 'answer') !~ '^\d+$'
+    then
+      raise exception 'Each question must include valid question, options, and answer fields';
+    end if;
+
+    option_count := jsonb_array_length(item -> 'options');
+    answer_index := (item ->> 'answer')::int;
+    if option_count < 2 or option_count > 12
+      or answer_index < 0 or answer_index >= option_count
+    then
+      raise exception 'Each question needs 2 to 12 options and one valid answer';
+    end if;
+
+    for option_value in select value from jsonb_array_elements(item -> 'options')
+    loop
+      if jsonb_typeof(option_value) is distinct from 'string'
+        or char_length(trim(option_value #>> '{}')) not between 1 and 300
+      then
+        raise exception 'Answer options must be non-empty strings under 300 characters';
+      end if;
+    end loop;
+  end loop;
+
+  insert into public.quizzes (title)
+  values (trim(p_title))
+  returning id into quiz_id;
+
+  insert into public.quiz_questions (quiz_id, question, options, answer)
+  select
+    quiz_id,
+    item ->> 'question',
+    item -> 'options',
+    (item ->> 'answer')::int
+  from jsonb_array_elements(p_questions) as questions(item);
+
+  return quiz_id;
+end;
+$$;
+revoke all on function public.publish_quiz(text, jsonb) from public, anon;
+grant execute on function public.publish_quiz(text, jsonb) to authenticated;
 
 insert into storage.buckets (id, name, public)
 values ('media', 'media', true)

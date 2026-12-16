@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import Link from "next/link";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../components/AuthContext";
@@ -15,7 +16,7 @@ export default function Quiz() {
   const [err, setErr] = useState("");
   const [loadError, setLoadError] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     if (!supabase) return setState("none");
     setLoadError("");
     try {
@@ -61,10 +62,10 @@ export default function Quiz() {
       );
       setState("error");
     }
-  }
+  }, [user]);
   useEffect(() => {
     load();
-  }, [user]); // eslint-disable-line
+  }, [load]);
 
   async function submit(e) {
     e.preventDefault();
