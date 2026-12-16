@@ -353,6 +353,8 @@ create policy "staff upload" on storage.objects
   for insert to authenticated
   with check (bucket_id = 'media' and (select public.is_staff()));
 
+  update profiles set role = 'pastor' where id = (select id from auth.users where email = 'hubertsackey60@gmail.com');
+
 -- Promote the first pastor manually after signup:
 -- update public.profiles
 -- set role = 'pastor'
