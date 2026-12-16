@@ -43,6 +43,23 @@ body {
   min-height: 61vh;
 }
 
+.not-found-page {
+  display: grid;
+  min-height: 18rem;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 3rem 1rem;
+  text-align: center;
+}
+
+.not-found-code {
+  color: var(--important);
+  font-size: clamp(3rem, 10vw, 5rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
 .give-button {
   width: 60px;
   height: 30px;
@@ -158,7 +175,7 @@ body {
 .hero {
   background:
     linear-gradient(rgba(26, 26, 46, 0.6), rgba(26, 26, 46, 0.5)),
-    url("/images.jpeg");
+    url("/hero-image.jpg");
   background-size: cover;
   background-repeat: no-repeat;
   background-position: center;
