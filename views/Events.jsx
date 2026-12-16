@@ -1,7 +1,7 @@
 "use client";
 import useTable from "../lib/useTable";
 function Events() {
-  const { rows, loading } = useTable("events");
+  const { rows, loading, error } = useTable("events");
   return (
     <>
       <section className="page-header">
@@ -14,6 +14,11 @@ function Events() {
         <section className="section">
           <div className="container">
             <h2>Upcoming &amp; Annual Events</h2>
+            {error && (
+              <p className="note fail" role="alert">
+                Could not load events: {error}
+              </p>
+            )}
             <div className="grid-2">
               {loading && <div className="skeleton sk-card" />}
               {!loading && !rows.length && (

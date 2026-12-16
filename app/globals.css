@@ -28,6 +28,17 @@ body {
   min-height: 100vh;
 }
 
+.site-shell {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100svh;
+  flex-direction: column;
+}
+
+.site-main {
+  flex: 1 0 auto;
+}
+
 .page {
   min-height: 61vh;
 }
@@ -346,14 +357,63 @@ p.note {
 .footer {
   background: var(--footnav);
   color: #aaa;
-  text-align: center;
-  padding: 30px 0;
+  padding: 2rem 0 1.25rem;
   font-size: 0.9rem;
 }
 
 .footer .container {
-  display: block;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(150px, 1fr) minmax(160px, 1fr);
+  align-items: start;
+  gap: 1.5rem 2rem;
   padding: 0 clamp(1rem, 3vw, 1.5rem);
+}
+
+.footer-brand,
+.footer-address {
+  line-height: 1.8;
+}
+
+.footer-name {
+  margin-bottom: 0.25rem;
+  color: var(--light);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.footer-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 1rem;
+}
+
+.footer-links a,
+.footer-top {
+  color: #ddd;
+  text-decoration: none;
+}
+
+.footer-links a:hover,
+.footer-top:hover {
+  color: #ffb6c1;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer-address {
+  color: #ddd;
+  font-style: normal;
+}
+
+.footer-top {
+  justify-self: end;
+}
+
+.footer-copyright {
+  grid-column: 1 / -1;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  text-align: center;
 }
 
 .footer p + p {
@@ -999,6 +1059,24 @@ button.btn-outline:disabled {
 }
 
 @media (max-width: 560px) {
+  .footer .container {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem 1rem;
+  }
+
+  .footer-brand {
+    grid-column: 1 / -1;
+  }
+
+  .footer-links {
+    grid-template-columns: 1fr;
+  }
+
+  .footer-top {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
   .logo {
     gap: 0.5rem;
     font-size: 1.05rem;

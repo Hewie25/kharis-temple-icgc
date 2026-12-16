@@ -15,6 +15,7 @@ export default function Quiz() {
   const [picks, setPicks] = useState({});
   const [err, setErr] = useState("");
   const [loadError, setLoadError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const load = useCallback(async () => {
     if (!supabase) return setState("none");
@@ -70,18 +71,33 @@ export default function Quiz() {
   async function submit(e) {
     e.preventDefault();
     setErr("");
+    if (qs.some((_, index) => picks[index] === undefined)) {
+      setErr("Please answer every question before submitting.");
+      return;
+    }
+    setSubmitting(true);
     const answers = qs.map((_, i) => picks[i] ?? -1);
-    const { error } = await supabase.rpc("submit_quiz", {
-      p_quiz: quiz.id,
-      p_answers: answers,
-    });
-    if (error)
-      return setErr(
-        error.message.includes("duplicate")
-          ? "You have already played this quiz."
-          : error.message,
+    try {
+      const { error } = await supabase.rpc("submit_quiz", {
+        p_quiz: quiz.id,
+        p_answers: answers,
+      });
+      if (error) {
+        setErr(
+          error.message.includes("duplicate")
+            ? "You have already played this quiz."
+            : error.message,
+        );
+        return;
+      }
+      await load();
+    } catch (error) {
+      setErr(
+        error instanceof Error ? error.message : "Could not submit your quiz.",
       );
-    load();
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   if (state === "loading")
@@ -139,7 +155,9 @@ export default function Quiz() {
                       ))}
                     </div>
                   ))}
-                  <button className="btn">Submit answers</button>
+                  <button className="btn" disabled={submitting}>
+                    {submitting ? "Submitting…" : "Submit answers"}
+                  </button>
                   {err && <p className="note fail">{err}</p>}
                 </form>
               )}

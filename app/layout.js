@@ -59,9 +59,11 @@ export default function RootLayout({ children }) {
         />
         <Boot />
         <AuthProvider>
-          <Nav />
-          {children}
-          <Footer />
+          <div className="site-shell" id="top">
+            <Nav />
+            <div className="site-main">{children}</div>
+            <Footer />
+          </div>
         </AuthProvider>
       </body>
     </html>
