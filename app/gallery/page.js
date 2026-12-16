@@ -5,7 +5,7 @@ export const metadata = {
   title: "Gallery",
   description: "Photos from our church family at ICGC Kharis Temple.",
 };
-// Put photos in public/gallery. Captions match the end of the file name, e.g. "(4).jpg".
+// Captions match the end of the file name, e.g. "(4).jpg".
 const captions = {
   "(4).jpg": "A voice raised in praise",
   "(5).jpg": "Together in one moment",
@@ -15,22 +15,30 @@ const captions = {
   "(9).jpg": "The music behind the moment",
 };
 export default function Page() {
-  const dir = path.join(process.cwd(), "public/gallery");
-  const files = fs.existsSync(dir)
+  const publicDir = path.join(process.cwd(), "public");
+  const galleryDir = path.join(publicDir, "gallery");
+  const galleryPhotos = fs.existsSync(galleryDir)
     ? fs
-        .readdirSync(dir)
-        .filter((f) => /\.jpe?g$/i.test(f))
-        .sort()
+        .readdirSync(galleryDir)
+        .filter((file) => /\.jpe?g$/i.test(file))
+        .map((file) => ({ file, src: `/gallery/${encodeURIComponent(file)}` }))
     : [];
-  const photos = files.map((f) => {
-    const title =
-      Object.entries(captions).find(([s]) => f.endsWith(s))?.[1] ??
-      "A quiet moment of devotion";
-    return {
-      src: "/gallery/" + encodeURIComponent(f),
-      title,
-      alt: `Kharis Temple celebrating eight years: ${title}`,
-    };
-  });
+  const rootPhotos = fs
+    .readdirSync(publicDir)
+    .filter((file) => /^Celebrating.*\.jpe?g$/i.test(file))
+    .map((file) => ({ file, src: `/${encodeURIComponent(file)}` }));
+  const photos = [...galleryPhotos, ...rootPhotos]
+    .sort((a, b) => a.file.localeCompare(b.file))
+    .map(({ file, src }) => {
+      const title =
+        Object.entries(captions).find(([suffix]) =>
+          file.endsWith(suffix),
+        )?.[1] ?? "A quiet moment of devotion";
+      return {
+        src,
+        title,
+        alt: `Kharis Temple celebrating eight years: ${title}`,
+      };
+    });
   return <Gallery photos={photos} />;
 }

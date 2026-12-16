@@ -2,12 +2,17 @@
 import Link from "next/link";
 import useTable from "../lib/useTable";
 function Testimonies() {
-  const { rows, loading } = useTable("testimonies");
+  const { rows, loading, error } = useTable("testimonies");
   const shown = rows.filter((r) => r.approved);
   return (
     <section className="testimonies">
       <div className="container">
         <h2>Share Your Testimony!</h2>
+        {error && (
+          <p className="note fail" role="alert">
+            Could not load testimonies: {error}
+          </p>
+        )}
         <div className="grid-2">
           {loading && <div className="skeleton sk-card" />}
           {shown.map((r) => (

@@ -1,10 +1,10 @@
 -- Supabase: SQL Editor > New query > paste all > Run.
 create table profiles (id uuid primary key references auth.users on delete cascade, full_name text,
   role text not null default 'member' check (role in ('member','media','admin','pastor')));
-create function is_staff() returns boolean language sql security definer stable as
-$$ select exists(select 1 from profiles where id = auth.uid() and role <> 'member') $$;
-create function handle_new_user() returns trigger language plpgsql security definer as
-$$ begin insert into profiles(id, full_name) values (new.id, new.raw_user_meta_data->>'full_name'); return new; end $$;
+create function is_staff() returns boolean language sql security definer stable set search_path = '' as
+$$ select exists(select 1 from public.profiles where id = auth.uid() and role <> 'member') $$;
+create function handle_new_user() returns trigger language plpgsql security definer set search_path = '' as
+$$ begin insert into public.profiles(id, full_name) values (new.id, new.raw_user_meta_data->>'full_name'); return new; end $$;
 create trigger on_signup after insert on auth.users for each row execute function handle_new_user();
 
 create table sermons (id bigint generated always as identity primary key, title text not null, category text not null default 'Sermon' check (category in ('Sermon','Worship','Song Ministration')), speaker text, preached_on date, youtube_url text, audio_url text, created_at timestamptz default now());
@@ -36,16 +36,18 @@ create view quiz_public as select id, quiz_id, question, options from quiz_quest
 grant select on quiz_public to anon, authenticated;
 
 -- Scoring happens on the server so answers can't be read from the browser.
-create function submit_quiz(p_quiz bigint, p_answers int[]) returns int language plpgsql security definer as $$
+create function submit_quiz(p_quiz bigint, p_answers int[]) returns int language plpgsql security definer set search_path = '' as $$
 declare s int; t int; n text;
 begin
   if auth.uid() is null then raise exception 'Sign in to play'; end if;
-  select count(*) into t from quiz_questions where quiz_id = p_quiz;
-  select count(*) into s from (select answer, row_number() over (order by id) rn from quiz_questions where quiz_id = p_quiz) q where p_answers[q.rn] = q.answer;
-  select full_name into n from profiles where id = auth.uid();
-  insert into quiz_scores(quiz_id, user_id, name, score, total) values (p_quiz, auth.uid(), coalesce(n, 'Member'), s, t);
+  select count(*) into t from public.quiz_questions where quiz_id = p_quiz;
+  select count(*) into s from (select answer, row_number() over (order by id) rn from public.quiz_questions where quiz_id = p_quiz) q where p_answers[q.rn] = q.answer;
+  select full_name into n from public.profiles where id = auth.uid();
+  insert into public.quiz_scores(quiz_id, user_id, name, score, total) values (p_quiz, auth.uid(), coalesce(n, 'Member'), s, t);
   return s;
 end $$;
+revoke all on function public.submit_quiz(bigint, int[]) from public, anon;
+grant execute on function public.submit_quiz(bigint, int[]) to authenticated;
 
 insert into storage.buckets (id, name, public) values ('media', 'media', true);
 create policy "media read" on storage.objects for select using (bucket_id = 'media');

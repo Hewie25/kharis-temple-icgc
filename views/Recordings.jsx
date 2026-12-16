@@ -29,7 +29,7 @@ const SAMPLE = [
 ];
 
 function Recordings() {
-  const { rows, loading } = useTable("sermons", "preached_on");
+  const { rows, loading, error } = useTable("sermons", "preached_on");
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
   const preview = !supabase && process.env.NODE_ENV === "development";
@@ -51,6 +51,11 @@ function Recordings() {
           <p className="demo-tag">
             Preview only: sample items are shown because Supabase is not
             connected.
+          </p>
+        )}
+        {error && (
+          <p className="note fail" role="alert">
+            Could not load recordings: {error}
           </p>
         )}
         <div className="tabs">

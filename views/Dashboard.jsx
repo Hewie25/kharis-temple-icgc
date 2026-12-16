@@ -49,7 +49,7 @@ const TABS = {
 };
 
 function Manager({ cfg }) {
-  const { rows, loading, reload } = useTable(cfg.table);
+  const { rows, loading, error, reload } = useTable(cfg.table);
   const [form, setForm] = useState({});
   const [editId, setEditId] = useState(null);
   const [editRow, setEditRow] = useState(null);
@@ -91,7 +91,18 @@ function Manager({ cfg }) {
       if (type === "file") {
         if (!(v instanceof File)) continue;
         const path = `${Date.now()}-${v.name.replace(/\s+/g, "_")}`;
-        const up = await supabase.storage.from("media").upload(path, v);
+        let up;
+        try {
+          up = await supabase.storage.from("media").upload(path, v);
+        } catch (uploadError) {
+          setErr(
+            uploadError instanceof Error
+              ? uploadError.message
+              : "Could not upload the audio file.",
+          );
+          setBusy(false);
+          return;
+        }
         if (up.error) {
           setErr(up.error.message);
           setBusy(false);
@@ -105,7 +116,18 @@ function Manager({ cfg }) {
     const q = editId
       ? supabase.from(cfg.table).update(row).eq("id", editId)
       : supabase.from(cfg.table).insert(row);
-    const { error } = await q;
+    let error;
+    try {
+      ({ error } = await q);
+    } catch (saveError) {
+      setErr(
+        saveError instanceof Error
+          ? saveError.message
+          : "Could not save your changes.",
+      );
+      setBusy(false);
+      return;
+    }
     if (error) setErr(error.message);
     else {
       setForm({});
@@ -126,8 +148,20 @@ function Manager({ cfg }) {
     window.scrollTo(0, 0);
   };
   const act = async (q) => {
-    await q;
-    reload();
+    try {
+      const { error: actionError } = await q;
+      if (actionError) {
+        setErr(actionError.message);
+        return;
+      }
+      reload();
+    } catch (actionError) {
+      setErr(
+        actionError instanceof Error
+          ? actionError.message
+          : "Could not complete the requested action.",
+      );
+    }
   };
 
   return (
@@ -179,6 +213,11 @@ function Manager({ cfg }) {
           {err && <p className="note fail">{err}</p>}
         </form>
       )}
+      {error && (
+        <p className="note fail" role="alert">
+          Could not load {cfg.table}: {error}
+        </p>
+      )}
       {loading ? (
         <div className="skeleton sk-card" />
       ) : (
@@ -219,7 +258,7 @@ function Manager({ cfg }) {
 
 // One question per block, blank line between blocks. Put * before the right answer.
 function QuizEditor() {
-  const { rows, reload } = useTable("quizzes");
+  const { rows, loading, error, reload } = useTable("quizzes");
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [msg, setMsg] = useState("");
@@ -285,21 +324,30 @@ function QuizEditor() {
         {msg && <p className="note">{msg}</p>}
       </form>
       <p className="note">The newest quiz is the live one. Past quizzes:</p>
-      {rows.map((r) => (
-        <div className="dash-row" key={r.id}>
-          <span>{r.title}</span>
-          <button
-            onClick={async () => {
-              if (window.confirm("Delete this quiz and its scores?")) {
-                await supabase.from("quizzes").delete().eq("id", r.id);
-                reload();
-              }
-            }}
-          >
-            Delete
-          </button>
-        </div>
-      ))}
+      {error && (
+        <p className="note fail" role="alert">
+          Could not load quizzes: {error}
+        </p>
+      )}
+      {loading ? (
+        <div className="skeleton sk-card" />
+      ) : (
+        rows.map((r) => (
+          <div className="dash-row" key={r.id}>
+            <span>{r.title}</span>
+            <button
+              onClick={async () => {
+                if (window.confirm("Delete this quiz and its scores?")) {
+                  await supabase.from("quizzes").delete().eq("id", r.id);
+                  reload();
+                }
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        ))
+      )}
     </div>
   );
 }

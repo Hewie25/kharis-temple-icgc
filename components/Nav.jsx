@@ -18,7 +18,7 @@ function Nav() {
           <img src="/icon.png" alt="" width="40" height="40" />
           ICGC <em>Kharis Temple</em>
         </Link>
-        <span
+        <button
           className="menu-toggle"
           type="button"
           aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
@@ -27,7 +27,7 @@ function Nav() {
           onClick={() => setIsOpen((open) => !open)}
         >
           {isOpen ? "×" : "☰"}
-        </span>
+        </button>
         <nav
           className={`nav${isOpen ? " open" : ""}`}
           id="primary-navigation"

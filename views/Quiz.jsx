@@ -13,42 +13,54 @@ export default function Quiz() {
   const [mine, setMine] = useState(null);
   const [picks, setPicks] = useState({});
   const [err, setErr] = useState("");
+  const [loadError, setLoadError] = useState("");
 
   async function load() {
     if (!supabase) return setState("none");
-    const { data: q } = await supabase
-      .from("quizzes")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(1);
-    if (!q?.length) return setState("none");
-    setQuiz(q[0]);
-    const [a, b, c] = await Promise.all([
-      supabase
-        .from("quiz_public")
+    setLoadError("");
+    try {
+      const { data: q, error: quizError } = await supabase
+        .from("quizzes")
         .select("*")
-        .eq("quiz_id", q[0].id)
-        .order("id"),
-      supabase
-        .from("quiz_scores")
-        .select("*")
-        .eq("quiz_id", q[0].id)
-        .order("score", { ascending: false })
-        .order("created_at")
-        .limit(10),
-      user
-        ? supabase
-            .from("quiz_scores")
-            .select("score,total")
-            .eq("quiz_id", q[0].id)
-            .eq("user_id", user.id)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
-    ]);
-    setQs(a.data || []);
-    setBoard(b.data || []);
-    setMine(c.data);
-    setState("ready");
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (quizError) throw quizError;
+      if (!q?.length) return setState("none");
+      setQuiz(q[0]);
+      const [a, b, c] = await Promise.all([
+        supabase
+          .from("quiz_public")
+          .select("*")
+          .eq("quiz_id", q[0].id)
+          .order("id"),
+        supabase
+          .from("quiz_scores")
+          .select("*")
+          .eq("quiz_id", q[0].id)
+          .order("score", { ascending: false })
+          .order("created_at")
+          .limit(10),
+        user
+          ? supabase
+              .from("quiz_scores")
+              .select("score,total")
+              .eq("quiz_id", q[0].id)
+              .eq("user_id", user.id)
+              .maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+      ]);
+      const queryError = a.error || b.error || c.error;
+      if (queryError) throw queryError;
+      setQs(a.data || []);
+      setBoard(b.data || []);
+      setMine(c.data);
+      setState("ready");
+    } catch (error) {
+      setLoadError(
+        error instanceof Error ? error.message : "Could not load the quiz.",
+      );
+      setState("error");
+    }
   }
   useEffect(() => {
     load();
@@ -86,7 +98,11 @@ export default function Quiz() {
       </section>
       <section className="section">
         <div className="container">
-          {state === "none" ? (
+          {state === "error" ? (
+            <p className="note fail" role="alert">
+              Could not load the quiz: {loadError}
+            </p>
+          ) : state === "none" ? (
             <p className="center-msg">
               No quiz this week yet. Check back soon!
             </p>
