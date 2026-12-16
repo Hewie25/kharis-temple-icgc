@@ -34,7 +34,7 @@ export default function Quiz() {
           .eq("quiz_id", q[0].id)
           .order("id"),
         supabase
-          .from("quiz_scores")
+          .from("quiz_leaderboard")
           .select("*")
           .eq("quiz_id", q[0].id)
           .order("score", { ascending: false })
